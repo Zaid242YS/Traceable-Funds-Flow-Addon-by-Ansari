@@ -1,0 +1,1615 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMPA FundFlow — Donor Traceability & Fund Access System</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Barlow+Condensed:wght@300;400;500;600;700&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --gold: #C9A84C;
+  --gold-light: #E8C96A;
+  --gold-pale: #F5E9C4;
+  --ink: #0F1A12;
+  --forest: #1A3025;
+  --cream: #F9F4E8;
+  --parchment: #D9CBAA;
+  --teal: #2A7A6F;
+  --teal-light: #3AA89A;
+  --muted: #8A8478;
+  --red: #C04040;
+  --green-ok: #2E7D4F;
+  --border-gold: rgba(201,168,76,0.18);
+  --bg-card: #162318;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--ink);
+  color: var(--cream);
+  font-family: 'Barlow', sans-serif;
+  font-weight: 300;
+  min-height: 100vh;
+}
+
+/* ── TOP NAV ── */
+.topbar {
+  background: rgba(10,21,14,0.97);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-gold);
+  padding: 13px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.topbar-brand { font-family:'Barlow Condensed',sans-serif; font-size:13px; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:var(--gold); }
+.topbar-tag { font-family:'Barlow Condensed',sans-serif; font-size:11px; letter-spacing:.15em; color:var(--teal-light); text-transform:uppercase; }
+
+/* ── HERO HEADER ── */
+.page-hero {
+  background: linear-gradient(160deg,#0A1510 0%,#1A3025 50%,#0A1510 100%);
+  padding: 56px 28px 48px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.page-hero::before {
+  content:'';
+  position:absolute;
+  inset:0;
+  background: radial-gradient(ellipse 70% 60% at 50% 30%, rgba(201,168,76,0.09) 0%, transparent 65%);
+}
+.bismillah { font-family:'Cormorant Garamond',serif; font-style:italic; font-size:20px; color:var(--gold); margin-bottom:16px; }
+.page-hero h1 { font-family:'Cormorant Garamond',serif; font-size:clamp(30px,5.5vw,60px); font-weight:300; line-height:1.1; margin-bottom:10px; }
+.page-hero h1 em { font-style:italic; color:var(--gold-light); }
+.page-hero p { font-size:clamp(13px,1.5vw,16px); color:var(--parchment); max-width:640px; margin:0 auto; line-height:1.75; }
+
+/* ── LAYOUT ── */
+.main-wrap { max-width:1200px; margin:0 auto; padding:0 20px 60px; }
+
+/* ── TABS ── */
+.tab-nav {
+  display:flex;
+  gap:2px;
+  margin: 32px 0 0;
+  flex-wrap:wrap;
+}
+.tab-nav button {
+  padding:11px 22px;
+  background:var(--forest);
+  color:#7A9480;
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:12px;
+  font-weight:600;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  border:none;
+  cursor:pointer;
+  transition:background .25s, color .25s;
+}
+.tab-nav button:hover { background:#1E3828; color:var(--cream); }
+.tab-nav button.active { background:var(--gold); color:var(--ink); }
+
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+
+/* ── SECTION HELPERS ── */
+.sec-label {
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.28em;
+  text-transform:uppercase;
+  color:var(--gold);
+  margin-bottom:8px;
+  margin-top:36px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.sec-label::after { content:''; width:40px; height:1px; background:rgba(201,168,76,.4); }
+
+.sec-title {
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(22px,3.5vw,38px);
+  font-weight:300;
+  line-height:1.15;
+  margin-bottom:12px;
+}
+.sec-title em { font-style:italic; color:var(--gold-light); }
+
+.sec-intro { font-size:14px; line-height:1.8; color:var(--muted); max-width:700px; margin-bottom:28px; }
+
+/* ── CARDS ── */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-gold);
+  padding: 28px 24px;
+  transition: border-color .3s, transform .25s;
+}
+.card:hover { border-color:rgba(201,168,76,.45); transform:translateY(-2px); }
+
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.grid-3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:20px; }
+.grid-4 { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; }
+@media(max-width:720px){ .grid-2,.grid-3,.grid-4{grid-template-columns:1fr;} }
+
+/* ── FORM ELEMENTS ── */
+.form-group { margin-bottom:18px; }
+label.fl {
+  display:block;
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  color:var(--gold);
+  margin-bottom:7px;
+}
+input[type=text], input[type=number], input[type=email],
+input[type=date], select, textarea {
+  width:100%;
+  background:rgba(0,0,0,.35);
+  border:1px solid rgba(201,168,76,.18);
+  color:var(--cream);
+  font-family:'Barlow',sans-serif;
+  font-size:14px;
+  padding:10px 14px;
+  outline:none;
+  transition:border-color .3s;
+  resize:vertical;
+  appearance:none;
+}
+input:focus, select:focus, textarea:focus { border-color:var(--gold); }
+select option { background:var(--forest); color:var(--cream); }
+textarea { min-height:90px; }
+.input-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+@media(max-width:600px){ .input-row{grid-template-columns:1fr;} }
+
+/* ── BUTTONS ── */
+.btn { padding:11px 26px; border:none; cursor:pointer; font-family:'Barlow Condensed',sans-serif; font-size:13px; font-weight:600; letter-spacing:.15em; text-transform:uppercase; transition:background .25s, transform .2s; }
+.btn:hover { transform:translateY(-2px); }
+.btn-gold { background:var(--gold); color:var(--ink); }
+.btn-gold:hover { background:var(--gold-light); }
+.btn-outline { background:transparent; color:var(--gold); border:1px solid rgba(201,168,76,.4); }
+.btn-outline:hover { background:rgba(201,168,76,.1); }
+.btn-teal { background:var(--teal); color:var(--cream); }
+.btn-teal:hover { background:var(--teal-light); }
+.btn-danger { background:rgba(192,64,64,.15); color:#E07070; border:1px solid rgba(192,64,64,.3); }
+.btn-danger:hover { background:rgba(192,64,64,.25); }
+.btn-sm { padding:7px 16px; font-size:11px; }
+.btn-row { display:flex; gap:10px; flex-wrap:wrap; margin-top:20px; }
+
+/* ── STAT TILES ── */
+.stat-tile {
+  background:var(--bg-card);
+  border:1px solid var(--border-gold);
+  padding:22px 20px;
+  text-align:center;
+}
+.stat-tile .val {
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(26px,4vw,40px);
+  font-weight:300;
+  color:var(--gold-light);
+  line-height:1;
+  margin-bottom:6px;
+}
+.stat-tile .lbl {
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:var(--muted);
+}
+
+/* ── PROGRESS BAR ── */
+.progress-wrap { margin:16px 0; }
+.progress-label-row { display:flex; justify-content:space-between; margin-bottom:6px; font-family:'Barlow Condensed',sans-serif; font-size:12px; letter-spacing:.08em; color:var(--muted); }
+.progress-track { height:6px; background:rgba(255,255,255,.07); border-radius:0; overflow:hidden; }
+.progress-fill { height:100%; background:linear-gradient(90deg,var(--teal),var(--gold)); transition:width .7s ease; border-radius:0; }
+
+/* ── DONATION LEDGER TABLE ── */
+.ledger-wrap { overflow-x:auto; margin-top:20px; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+thead tr { background:var(--forest); }
+thead th {
+  padding:11px 14px;
+  text-align:left;
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.15em;
+  text-transform:uppercase;
+  color:var(--gold);
+  white-space:nowrap;
+}
+tbody tr { border-bottom:1px solid rgba(201,168,76,.08); transition:background .2s; }
+tbody tr:hover { background:rgba(26,48,37,.5); }
+tbody td { padding:10px 14px; color:#B8B0A0; vertical-align:middle; }
+.status-badge {
+  display:inline-block;
+  padding:3px 10px;
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+}
+.badge-received { background:rgba(42,122,111,.2); color:var(--teal-light); border:1px solid rgba(42,122,111,.3); }
+.badge-allocated { background:rgba(201,168,76,.15); color:var(--gold); border:1px solid rgba(201,168,76,.25); }
+.badge-disbursed { background:rgba(46,125,79,.2); color:#6DCC96; border:1px solid rgba(46,125,79,.3); }
+.badge-pending { background:rgba(180,130,30,.15); color:#D4A840; border:1px solid rgba(180,130,30,.25); }
+.badge-zakat { background:rgba(100,60,160,.2); color:#B090E0; border:1px solid rgba(100,60,160,.3); }
+
+/* ── PROCESS FLOW ── */
+.process-flow { display:flex; flex-direction:column; gap:2px; margin-top:28px; }
+.flow-step {
+  background:var(--bg-card);
+  border:1px solid var(--border-gold);
+  border-left:3px solid var(--gold);
+  padding:22px 24px;
+  display:grid;
+  grid-template-columns:52px 1fr auto;
+  gap:20px;
+  align-items:start;
+  transition:background .3s;
+}
+.flow-step:hover { background:#1A2E1E; }
+.flow-num {
+  font-family:'Cormorant Garamond',serif;
+  font-size:42px;
+  font-weight:300;
+  color:rgba(201,168,76,.3);
+  line-height:1;
+}
+.flow-body h4 {
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:16px;
+  font-weight:600;
+  letter-spacing:.06em;
+  color:var(--cream);
+  margin-bottom:5px;
+}
+.flow-body p { font-size:13px; line-height:1.7; color:var(--muted); }
+.flow-body ul { margin-top:8px; list-style:none; }
+.flow-body ul li { font-size:13px; color:var(--muted); padding:2px 0 2px 16px; position:relative; }
+.flow-body ul li::before { content:'›'; position:absolute; left:0; color:var(--gold); }
+.flow-tag {
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.15em;
+  text-transform:uppercase;
+  padding:4px 10px;
+  white-space:nowrap;
+  align-self:flex-start;
+}
+.ftag-manual { background:rgba(42,122,111,.2); color:var(--teal-light); border:1px solid rgba(42,122,111,.3); }
+.ftag-auto { background:rgba(201,168,76,.12); color:var(--gold); border:1px solid rgba(201,168,76,.25); }
+.ftag-review { background:rgba(180,130,30,.15); color:#D4A840; border:1px solid rgba(180,130,30,.25); }
+
+/* ── PLATFORM CARDS ── */
+.platform-card {
+  background:var(--bg-card);
+  border:1px solid var(--border-gold);
+  padding:24px;
+  position:relative;
+  overflow:hidden;
+}
+.platform-card::before {
+  content:'';
+  position:absolute;
+  top:0; left:0;
+  width:3px; height:0;
+  background:var(--gold);
+  transition:height .35s;
+}
+.platform-card:hover::before { height:100%; }
+.platform-logo { font-size:28px; margin-bottom:12px; }
+.platform-card h3 {
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:17px;
+  font-weight:700;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--gold-light);
+  margin-bottom:6px;
+}
+.platform-card p { font-size:13px; line-height:1.7; color:var(--muted); margin-bottom:14px; }
+.platform-fee {
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.15em;
+  text-transform:uppercase;
+  color:var(--teal-light);
+  padding:4px 10px;
+  border:1px solid rgba(42,122,111,.3);
+  display:inline-block;
+  margin-bottom:10px;
+}
+.platform-link { font-size:12px; color:var(--gold); text-decoration:none; letter-spacing:.05em; }
+.platform-link:hover { text-decoration:underline; }
+
+/* ── RECEIPT PREVIEW ── */
+.receipt-box {
+  background:rgba(249,244,232,0.04);
+  border:1px solid rgba(201,168,76,.25);
+  padding:32px;
+  font-family:'Barlow',sans-serif;
+  position:relative;
+}
+.receipt-box h3 { font-family:'Cormorant Garamond',serif; font-size:26px; font-weight:300; color:var(--gold-light); margin-bottom:4px; }
+.receipt-row { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(201,168,76,.08); font-size:13px; }
+.receipt-row:last-of-type { border-bottom:none; }
+.receipt-key { color:var(--muted); }
+.receipt-val { color:var(--cream); font-weight:400; text-align:right; }
+.receipt-total { background:rgba(201,168,76,.06); padding:14px 16px; margin-top:12px; border:1px solid rgba(201,168,76,.2); display:flex; justify-content:space-between; align-items:center; }
+.receipt-total .lbl { font-family:'Barlow Condensed',sans-serif; font-size:12px; font-weight:700; letter-spacing:.15em; text-transform:uppercase; color:var(--gold); }
+.receipt-total .amt { font-family:'Cormorant Garamond',serif; font-size:28px; color:var(--gold-light); }
+.receipt-qr {
+  width:70px; height:70px;
+  background:repeating-linear-gradient(45deg,rgba(201,168,76,.08),rgba(201,168,76,.08) 2px,transparent 2px,transparent 8px);
+  border:1px solid rgba(201,168,76,.2);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:9px;
+  font-family:'Barlow Condensed',sans-serif;
+  letter-spacing:.05em;
+  color:var(--gold);
+  text-transform:uppercase;
+  position:absolute;
+  top:32px; right:32px;
+}
+
+/* ── TOAST ── */
+.toast {
+  position:fixed;
+  bottom:28px; right:28px;
+  z-index:999;
+  background:var(--forest);
+  border:1px solid var(--gold);
+  padding:13px 20px;
+  font-family:'Barlow Condensed',sans-serif;
+  font-size:13px;
+  letter-spacing:.1em;
+  color:var(--gold-light);
+  box-shadow:0 4px 24px rgba(0,0,0,.6);
+  opacity:0;
+  transform:translateY(10px);
+  transition:opacity .3s, transform .3s;
+  pointer-events:none;
+  max-width:320px;
+}
+.toast.show { opacity:1; transform:translateY(0); }
+
+/* ── MODAL ── */
+.modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.85); z-index:500; display:none; align-items:center; justify-content:center; padding:20px; }
+.modal-bg.open { display:flex; }
+.modal { background:var(--forest); border:1px solid rgba(201,168,76,.3); padding:40px 32px; max-width:500px; width:100%; position:relative; animation:fadeUp .3s ease; }
+.modal h3 { font-family:'Cormorant Garamond',serif; font-size:28px; font-weight:300; color:var(--gold-light); margin-bottom:12px; }
+.modal p { font-size:14px; line-height:1.75; color:var(--muted); margin-bottom:20px; }
+.modal-close { position:absolute; top:16px; right:20px; background:none; border:none; color:var(--muted); font-size:20px; cursor:pointer; }
+
+/* ── DIVIDER ── */
+.divider { height:1px; background:linear-gradient(to right,transparent,rgba(201,168,76,.25),transparent); margin:28px 0; }
+
+/* ── ANIM ── */
+@keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-brand">BMPA · FundFlow Pro</div>
+  <div class="topbar-tag">Donor Traceability & Fund Access System · Creed-to-Commerce</div>
+</div>
+
+<!-- HERO -->
+<div class="page-hero">
+  <p class="bismillah">بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ</p>
+  <h1>Donor Fund <em>Access &amp; Traceability</em><br>Management System</h1>
+  <p>A complete Shariah-conscious process for receiving, recording, allocating, disbursing, and reporting on donor funds — from first gift to final accountability. Every dirham is seen. Every act of giving is honoured.</p>
+</div>
+
+<!-- MAIN -->
+<div class="main-wrap">
+
+  <!-- TAB NAV -->
+  <div class="tab-nav">
+    <button class="active" onclick="switchTab('dashboard',this)">📊 Dashboard</button>
+    <button onclick="switchTab('process',this)">🔄 Fund Access Process</button>
+    <button onclick="switchTab('platforms',this)">💳 Payment Platforms</button>
+    <button onclick="switchTab('ledger',this)">📒 Donor Ledger</button>
+    <button onclick="switchTab('receipt',this)">🧾 Issue Receipt</button>
+    <button onclick="switchTab('reports',this)">📄 Reports</button>
+  </div>
+
+  <!-- ══════════════════════════════════ -->
+  <!-- TAB 1: DASHBOARD                  -->
+  <!-- ══════════════════════════════════ -->
+  <div class="tab-content active" id="tab-dashboard">
+
+    <div class="sec-label" style="margin-top:32px;">Fund Overview</div>
+    <h2 class="sec-title">Campaign <em>Dashboard</em></h2>
+    <p class="sec-intro">Real-time summary of all donations received, allocated, and disbursed across BMPA projects. Recalculates automatically from your ledger entries.</p>
+
+    <div class="grid-4" id="statTiles">
+      <div class="stat-tile"><div class="val" id="st-total">$0.00</div><div class="lbl">Total Received</div></div>
+      <div class="stat-tile"><div class="val" id="st-allocated">$0.00</div><div class="lbl">Allocated</div></div>
+      <div class="stat-tile"><div class="val" id="st-disbursed">$0.00</div><div class="lbl">Disbursed</div></div>
+      <div class="stat-tile"><div class="val" id="st-donors">0</div><div class="lbl">Unique Donors</div></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Campaign Goal Tracker -->
+    <div class="sec-label">Campaign Goals</div>
+    <h3 style="font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:300;margin-bottom:20px;">Active <em>Fundraising Campaigns</em></h3>
+    <div class="grid-2" id="campaignCards">
+      <!-- populated by JS -->
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Allocation Breakdown -->
+    <div class="sec-label">Fund Allocation</div>
+    <h3 style="font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:300;margin-bottom:20px;">How <em>Funds Are Used</em></h3>
+    <div class="grid-3" id="allocationCards">
+      <!-- populated by JS -->
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Add Campaign -->
+    <div class="sec-label">Manage Campaigns</div>
+    <h3 style="font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:300;margin-bottom:16px;">Add <em>New Campaign</em></h3>
+    <div class="card">
+      <div class="input-row">
+        <div class="form-group"><label class="fl">Campaign Name</label><input type="text" id="camp-name" placeholder="e.g. Halal AI Investing App Development"></div>
+        <div class="form-group"><label class="fl">Goal Amount ($)</label><input type="number" id="camp-goal" placeholder="5000" min="1"></div>
+      </div>
+      <div class="input-row">
+        <div class="form-group"><label class="fl">Category</label>
+          <select id="camp-cat">
+            <option>Digital Products & Apps</option>
+            <option>Islamic Education Content</option>
+            <option>Sadaqah / Charity Distribution</option>
+            <option>Operational Expenses (Ḥalāl)</option>
+            <option>Community Waqf Project</option>
+            <option>Research & Development</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="fl">End Date</label><input type="date" id="camp-end"></div>
+      </div>
+      <div class="form-group"><label class="fl">Campaign Description / Niyyah Statement</label>
+        <textarea id="camp-desc" placeholder="Describe the purpose of this campaign and how funds will be used in line with Islamic principles..."></textarea>
+      </div>
+      <button class="btn btn-gold" onclick="addCampaign()">+ Add Campaign</button>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════ -->
+  <!-- TAB 2: FUND ACCESS PROCESS        -->
+  <!-- ══════════════════════════════════ -->
+  <div class="tab-content" id="tab-process">
+
+    <div class="sec-label" style="margin-top:32px;">Step-by-Step Methodology</div>
+    <h2 class="sec-title">The BMPA <em>Fund Access Process</em></h2>
+    <p class="sec-intro">A transparent, Shariah-conscious 8-step process governing how donor funds are received, verified, allocated, disbursed, and reported. Built on the principles of amānah (trustworthiness), shafafiyyah (transparency), and muḥāsabah (accountability).</p>
+
+    <div class="process-flow">
+
+      <div class="flow-step">
+        <div class="flow-num">1</div>
+        <div class="flow-body">
+          <h4>Donor Gives via Verified Platform</h4>
+          <p>All donations are received through one of BMPA's approved, traceable payment channels. No cash donations are accepted without a written receipt. Every payment generates a unique transaction ID.</p>
+          <ul>
+            <li>PayPal (paypal.me/ZaidAnsari or Donate button) — transaction ID auto-generated</li>
+            <li>Stripe (Stripe Checkout link) — payment intent ID generated</li>
+            <li>Payhip / Gumroad (product purchase as donation) — order reference generated</li>
+            <li>Bank transfer — donor must share reference number via WhatsApp/email</li>
+          </ul>
+        </div>
+        <div class="flow-tag ftag-auto">Automated</div>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-num">2</div>
+        <div class="flow-body">
+          <h4>Transaction Capture & Logging</h4>
+          <p>Within 24 hours of receiving a donation, the administrator enters the transaction into this FundFlow system. The ledger records: donor name (or "Anonymous"), amount, platform, transaction ID, campaign, and date.</p>
+          <ul>
+            <li>Unique Donation Reference (DR-YYYY-XXXX) assigned to every entry</li>
+            <li>Donor receives an automated acknowledgment email (or WhatsApp message)</li>
+            <li>Entry status set to "Received" — awaiting allocation</li>
+          </ul>
+        </div>
+        <div class="flow-tag ftag-manual">Manual Entry</div>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-num">3</div>
+        <div class="flow-body">
+          <h4>Niyyah Verification & Campaign Matching</h4>
+          <p>If the donor specified a cause or campaign, the donation is matched to that campaign. If unspecified, the administrator assigns it to the most pressing active campaign based on need and goal proximity.</p>
+          <ul>
+            <li>Donor intent (niyyah) is honoured — restricted funds stay restricted</li>
+            <li>Unrestricted sadaqah can be allocated to any ḥalāl campaign</li>
+            <li>Zakāt funds are tracked separately and disbursed only to eligible categories</li>
+          </ul>
+        </div>
+        <div class="flow-tag ftag-review">Review Required</div>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-num">4</div>
+        <div class="flow-body">
+          <h4>Platform Fee Deduction & Net Calculation</h4>
+          <p>The gross donation amount is recorded. Platform fees (PayPal ~2.9%+$0.30, Stripe ~2.9%+$0.30, Payhip 5%) are calculated and recorded as a separate line item. Net available amount flows to the campaign balance.</p>
+          <ul>
+            <li>Fee transparency: donors are shown what portion reaches the campaign</li>
+            <li>Fee amounts are documented — never hidden or rounded away</li>
+            <li>Net amount = Gross − Platform Fee − any applicable currency conversion</li>
+          </ul>
+        </div>
+        <div class="flow-tag ftag-auto">Auto-Calculated</div>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-num">5</div>
+        <div class="flow-body">
+          <h4>Digital Receipt Issuance</h4>
+          <p>Every donor receives a branded BMPA donation receipt within 48 hours. The receipt includes: Donation Reference number, amount, campaign, date, and a statement that funds are administered according to Islamic principles of amānah.</p>
+          <ul>
+            <li>PDF receipt generated from the "Issue Receipt" tab of this system</li>
+            <li>Receipt sent via email or WhatsApp — both channels logged</li>
+            <li>Receipt serves as donor's sadaqah record for their own muḥāsabah</li>
+          </ul>
+        </div>
+        <div class="flow-tag ftag-manual">Manual Issue</div>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-num">6</div>
+        <div class="flow-body">
+          <h4>Fund Disbursement Authorization</h4>
+          <p>Before any funds are withdrawn or spent, a disbursement request is logged with: purpose, amount requested, campaign it draws from, and the specific expenditure category. Disbursements require documentation of what was purchased or paid.</p>
+          <ul>
+            <li>All operational expenditures documented (invoice, screenshot, receipt)</li>
+            <li>Sadaqah distributions documented (recipient, amount, date)</li>
+            <li>No funds disbursed without updating ledger status to "Disbursed"</li>
+          </ul>
+        </div>
+        <div class="flow-tag ftag-review">Review Required</div>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-num">7</div>
+        <div class="flow-body">
+          <h4>Monthly Reconciliation</h4>
+          <p>On the first day of each month (or each Islamic month), a reconciliation is performed: total received vs. total disbursed vs. current balance. Any discrepancies are investigated before the next disbursement cycle.</p>
+          <ul>
+            <li>Platform dashboards (PayPal, Stripe) checked against internal ledger</li>
+            <li>Zakāt pool reconciled separately — never mixed with general sadaqah</li>
+            <li>Reconciliation notes saved as PDF and stored in cloud records</li>
+          </ul>
+        </div>
+        <div class="flow-tag ftag-auto">Scheduled</div>
+      </div>
+
+      <div class="flow-step">
+        <div class="flow-num">8</div>
+        <div class="flow-body">
+          <h4>Public Transparency Report</h4>
+          <p>Quarterly, BMPA publishes a donor transparency report summarising: total funds received, campaign allocations, disbursements made, and the balance remaining. This fulfills the Islamic obligation of amānah to those who entrusted their wealth.</p>
+          <ul>
+            <li>Report published to thebalancedmiddlepathacademy.com/transparency</li>
+            <li>Shared with all active donors via email and WhatsApp groups</li>
+            <li>Annual zakāt distribution report issued separately in Ramaḍān</li>
+          </ul>
+        </div>
+        <div class="flow-tag ftag-manual">Quarterly</div>
+      </div>
+
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Shariah Principles Box -->
+    <div class="card" style="background:rgba(201,168,76,0.05); border-color:rgba(201,168,76,.25); padding:36px;">
+      <div class="sec-label" style="margin-top:0;">Shariah Accountability Principles</div>
+      <h3 class="sec-title" style="font-size:26px;">The <em>Amānah Framework</em></h3>
+      <div class="grid-3" style="margin-top:20px;">
+        <div>
+          <div style="color:var(--gold);font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;">Amānah — Trustworthiness</div>
+          <p style="font-size:13px;line-height:1.75;color:var(--muted);">Every donor's gift is a trust (amānah) placed with BMPA. The administrator is personally accountable to Allāh for how those funds are used. No fund is too small to document.</p>
+        </div>
+        <div>
+          <div style="color:var(--gold);font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;">Shafafiyyah — Transparency</div>
+          <p style="font-size:13px;line-height:1.75;color:var(--muted);">Every donor has the right to know how their gift was used. BMPA commits to full transparency: no hidden fees, no misallocation, no silence on how funds move.</p>
+        </div>
+        <div>
+          <div style="color:var(--gold);font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;">Muḥāsabah — Self-Accountability</div>
+          <p style="font-size:13px;line-height:1.75;color:var(--muted);">Regular self-audit through monthly reconciliation and quarterly reporting ensures that the nafs (ego) never rationalises financial shortcuts. The ledger is our muḥāsabah tool.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════ -->
+  <!-- TAB 3: PAYMENT PLATFORMS          -->
+  <!-- ══════════════════════════════════ -->
+  <div class="tab-content" id="tab-platforms">
+
+    <div class="sec-label" style="margin-top:32px;">Approved Channels</div>
+    <h2 class="sec-title">BMPA <em>Payment Platforms</em></h2>
+    <p class="sec-intro">BMPA accepts donations through the following verified, traceable platforms. Each generates a unique transaction ID that must be recorded in the donor ledger within 24 hours of receipt.</p>
+
+    <div class="grid-3">
+
+      <div class="platform-card">
+        <div class="platform-logo">🅿️</div>
+        <h3>PayPal</h3>
+        <p>Primary donation channel. Generates a unique Transaction ID for every payment. PayPal's donor data and transaction history serve as primary paper trail for reconciliation.</p>
+        <div class="platform-fee">Fee: ~2.9% + $0.30 per transaction</div><br>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Traceability: Transaction ID, payer email, date, amount</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Access: paypal.me/ZaidAnsari or Donate button on WordPress</div>
+        <a class="platform-link" href="https://paypal.com" target="_blank">→ Go to PayPal Dashboard</a>
+      </div>
+
+      <div class="platform-card">
+        <div class="platform-logo">⚡</div>
+        <h3>Stripe</h3>
+        <p>Secondary channel for card payments. Stripe's dashboard provides complete payment logs, customer details, and downloadable CSV reports. Ideal for recurring donor relationships.</p>
+        <div class="platform-fee">Fee: ~2.9% + $0.30 per transaction</div><br>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Traceability: Payment Intent ID, customer record, metadata</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Access: Stripe Checkout link on thebalancedmiddlepath.com</div>
+        <a class="platform-link" href="https://dashboard.stripe.com" target="_blank">→ Go to Stripe Dashboard</a>
+      </div>
+
+      <div class="platform-card">
+        <div class="platform-logo">🛒</div>
+        <h3>Payhip</h3>
+        <p>Preferred digital product platform. Donations structured as "name your price" product purchases. Lower fees than alternatives and full buyer record access. Preferred for Muslim community sales.</p>
+        <div class="platform-fee">Fee: 5% per transaction (free plan)</div><br>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Traceability: Order ID, buyer email, product, amount</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Access: payhip.com/bmpa (BMPA Payhip storefront)</div>
+        <a class="platform-link" href="https://payhip.com" target="_blank">→ Go to Payhip Dashboard</a>
+      </div>
+
+      <div class="platform-card">
+        <div class="platform-logo">🔶</div>
+        <h3>Gumroad</h3>
+        <p>Secondary digital product channel. Generates purchase records with buyer profiles. Useful for US-based donors familiar with the platform. Good for one-time donation products.</p>
+        <div class="platform-fee">Fee: 10% per transaction</div><br>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Traceability: Sale ID, buyer email, product, timestamp</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Access: gumroad.com/bmpa (BMPA Gumroad page)</div>
+        <a class="platform-link" href="https://gumroad.com" target="_blank">→ Go to Gumroad Dashboard</a>
+      </div>
+
+      <div class="platform-card">
+        <div class="platform-logo">🏦</div>
+        <h3>Bank Transfer</h3>
+        <p>For larger gifts ($100+), bank transfers are accepted. Donor must provide: name, reference code, amount, and date via WhatsApp or email. Receipt issued within 24 hours of confirmation.</p>
+        <div class="platform-fee">Fee: Varies by bank (often zero)</div><br>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Traceability: Bank reference, donor-provided details, manual log</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Contact: WhatsApp or email for bank details</div>
+        <span style="font-size:12px;color:var(--muted);">Manual entry required in ledger</span>
+      </div>
+
+      <div class="platform-card">
+        <div class="platform-logo">📱</div>
+        <h3>WhatsApp / Direct</h3>
+        <p>For community-based sadaqah collections via WhatsApp groups. Donor screenshots payment confirmation and sends to administrator. Reference generated manually and entered within 24 hours.</p>
+        <div class="platform-fee">Fee: Platform-dependent (usually via PayPal/Stripe)</div><br>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Traceability: Screenshot archive + manual DR reference</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Process: Donor sends screenshot → Admin confirms → Receipt issued</div>
+        <span style="font-size:12px;color:var(--muted);">Always pair with PayPal/Stripe link</span>
+      </div>
+
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Fee Comparison Calculator -->
+    <div class="sec-label">Transparency Calculator</div>
+    <h3 class="sec-title" style="font-size:26px;">Platform Fee <em>Transparency Tool</em></h3>
+    <p class="sec-intro">Enter a donation amount to see exactly how much BMPA nets after platform fees on each channel — so donors know their real impact.</p>
+    <div class="card" style="max-width:560px;">
+      <div class="form-group">
+        <label class="fl">Donation Amount ($)</label>
+        <input type="number" id="fee-amount" value="50" min="1" oninput="calcFees()">
+      </div>
+      <div id="fee-results" style="display:flex;flex-direction:column;gap:10px;margin-top:8px;"></div>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════ -->
+  <!-- TAB 4: DONOR LEDGER               -->
+  <!-- ══════════════════════════════════ -->
+  <div class="tab-content" id="tab-ledger">
+
+    <div class="sec-label" style="margin-top:32px;">Record Donation</div>
+    <h2 class="sec-title">Enter <em>Donation Record</em></h2>
+
+    <div class="card">
+      <div class="input-row">
+        <div class="form-group"><label class="fl">Donor Name</label><input type="text" id="d-name" placeholder="Full name or 'Anonymous'"></div>
+        <div class="form-group"><label class="fl">Donor Email (optional)</label><input type="email" id="d-email" placeholder="for receipt delivery"></div>
+      </div>
+      <div class="input-row">
+        <div class="form-group"><label class="fl">Gross Amount ($)</label><input type="number" id="d-amount" placeholder="50.00" min="0.01" step="0.01"></div>
+        <div class="form-group"><label class="fl">Payment Platform</label>
+          <select id="d-platform" onchange="autoFee()">
+            <option value="paypal">PayPal (2.9% + $0.30)</option>
+            <option value="stripe">Stripe (2.9% + $0.30)</option>
+            <option value="payhip">Payhip (5%)</option>
+            <option value="gumroad">Gumroad (10%)</option>
+            <option value="bank">Bank Transfer (0%)</option>
+            <option value="other">Other / Direct</option>
+          </select>
+        </div>
+      </div>
+      <div class="input-row">
+        <div class="form-group"><label class="fl">Platform Transaction ID</label><input type="text" id="d-txnid" placeholder="e.g. 7XA12345BC / pi_3PkABC..."></div>
+        <div class="form-group"><label class="fl">Donation Date</label><input type="date" id="d-date"></div>
+      </div>
+      <div class="input-row">
+        <div class="form-group"><label class="fl">Campaign / Fund</label>
+          <select id="d-campaign">
+            <option>General Sadaqah — BMPA Operations</option>
+            <option>Halal AI Investing App</option>
+            <option>Islamic Education Content Fund</option>
+            <option>Zakāt Pool (eligible categories only)</option>
+            <option>Waqf Endowment Seed Fund</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="fl">Donation Type</label>
+          <select id="d-type">
+            <option>Sadaqah — Voluntary Charity</option>
+            <option>Zakāt — Obligatory Alms</option>
+            <option>Sadaqah Jāriyah — Ongoing Charity</option>
+            <option>Infāq fī Sabīlillāh — Giving for Allāh's Cause</option>
+            <option>Hadiyyah — Gift</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label class="fl">Platform Fee ($)</label><input type="number" id="d-fee" placeholder="auto-calculated" step="0.01"></div>
+      <div class="form-group"><label class="fl">Notes / Donor Message</label><textarea id="d-notes" placeholder="Any special instructions, dedications, or campaign preferences from the donor..."></textarea></div>
+      <div class="btn-row">
+        <button class="btn btn-gold" onclick="addDonation()">+ Record Donation</button>
+        <button class="btn btn-outline" onclick="clearDonationForm()">Clear Form</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- LEDGER TABLE -->
+    <div class="sec-label">Donation Ledger</div>
+    <h3 class="sec-title" style="font-size:26px;">Full <em>Donation Record</em></h3>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center;">
+      <input type="text" id="ledger-search" placeholder="Search by name, campaign, ref..." style="max-width:300px;" oninput="renderLedger()">
+      <select id="ledger-filter" style="max-width:220px;" onchange="renderLedger()">
+        <option value="">All Statuses</option>
+        <option value="Received">Received</option>
+        <option value="Allocated">Allocated</option>
+        <option value="Disbursed">Disbursed</option>
+        <option value="Pending">Pending</option>
+        <option value="Zakāt">Zakāt</option>
+      </select>
+      <button class="btn btn-outline btn-sm" onclick="exportLedgerCSV()">⬇ Export CSV</button>
+      <button class="btn btn-teal btn-sm" onclick="generateReportPDF()">📄 PDF Report</button>
+    </div>
+
+    <div class="ledger-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>DR Ref</th>
+            <th>Date</th>
+            <th>Donor</th>
+            <th>Platform</th>
+            <th>Txn ID</th>
+            <th>Gross</th>
+            <th>Fee</th>
+            <th>Net</th>
+            <th>Campaign</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="ledger-body"></tbody>
+      </table>
+    </div>
+    <div id="ledger-empty" style="text-align:center;padding:48px;color:var(--muted);font-family:'Cormorant Garamond',serif;font-size:20px;font-style:italic;">No donation records yet — add your first entry above.</div>
+
+  </div>
+
+  <!-- ══════════════════════════════════ -->
+  <!-- TAB 5: RECEIPT GENERATOR          -->
+  <!-- ══════════════════════════════════ -->
+  <div class="tab-content" id="tab-receipt">
+
+    <div class="sec-label" style="margin-top:32px;">Donor Acknowledgment</div>
+    <h2 class="sec-title">Issue Donation <em>Receipt</em></h2>
+    <p class="sec-intro">Generate a branded BMPA donation receipt for any recorded gift. Fill in the details below, preview the receipt, and download as PDF for delivery to the donor.</p>
+
+    <div class="grid-2">
+      <!-- Input Form -->
+      <div class="card">
+        <div class="form-group"><label class="fl">Donation Reference (DR-XXXX)</label><input type="text" id="r-ref" placeholder="DR-2026-0001" oninput="updateReceipt()"></div>
+        <div class="form-group"><label class="fl">Donor Name</label><input type="text" id="r-donor" placeholder="Brother / Sister Name" oninput="updateReceipt()"></div>
+        <div class="form-group"><label class="fl">Donor Email</label><input type="email" id="r-email" placeholder="donor@email.com" oninput="updateReceipt()"></div>
+        <div class="form-group"><label class="fl">Donation Date</label><input type="date" id="r-date" oninput="updateReceipt()"></div>
+        <div class="form-group"><label class="fl">Gross Amount ($)</label><input type="number" id="r-gross" placeholder="50.00" step="0.01" oninput="updateReceipt()"></div>
+        <div class="form-group"><label class="fl">Platform Fee ($)</label><input type="number" id="r-fee" placeholder="1.75" step="0.01" oninput="updateReceipt()"></div>
+        <div class="form-group"><label class="fl">Campaign / Purpose</label><input type="text" id="r-campaign" placeholder="Halal AI Investing App Development" oninput="updateReceipt()"></div>
+        <div class="form-group"><label class="fl">Donation Type</label>
+          <select id="r-type" onchange="updateReceipt()">
+            <option>Sadaqah — Voluntary Charity</option>
+            <option>Zakāt — Obligatory Alms</option>
+            <option>Sadaqah Jāriyah — Ongoing Charity</option>
+            <option>Infāq fī Sabīlillāh</option>
+            <option>Hadiyyah — Gift</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="fl">Platform Transaction ID</label><input type="text" id="r-txn" placeholder="Platform reference number" oninput="updateReceipt()"></div>
+        <div class="btn-row">
+          <button class="btn btn-gold" onclick="downloadReceipt()">📄 Download PDF Receipt</button>
+          <button class="btn btn-outline" onclick="prefillReceiptFromLatest()">↑ Pull Latest Entry</button>
+        </div>
+      </div>
+
+      <!-- Receipt Preview -->
+      <div>
+        <div class="sec-label" style="margin-top:0;">Live Preview</div>
+        <div class="receipt-box" id="receiptPreview">
+          <div class="receipt-qr">QR<br>Code</div>
+          <p style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:14px;color:var(--gold);margin-bottom:8px;">بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ</p>
+          <h3>Donation Receipt</h3>
+          <p style="font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--teal-light);margin-bottom:20px;">The Balanced Middle Path Academy, LLC</p>
+          <div class="receipt-row"><span class="receipt-key">Reference</span><span class="receipt-val" id="rv-ref">DR-2026-0001</span></div>
+          <div class="receipt-row"><span class="receipt-key">Donor</span><span class="receipt-val" id="rv-donor">—</span></div>
+          <div class="receipt-row"><span class="receipt-key">Date</span><span class="receipt-val" id="rv-date">—</span></div>
+          <div class="receipt-row"><span class="receipt-key">Campaign</span><span class="receipt-val" id="rv-campaign">—</span></div>
+          <div class="receipt-row"><span class="receipt-key">Type</span><span class="receipt-val" id="rv-type">Sadaqah</span></div>
+          <div class="receipt-row"><span class="receipt-key">Transaction ID</span><span class="receipt-val" id="rv-txn">—</span></div>
+          <div class="receipt-row"><span class="receipt-key">Gross Amount</span><span class="receipt-val" id="rv-gross">$0.00</span></div>
+          <div class="receipt-row"><span class="receipt-key">Platform Fee</span><span class="receipt-val" id="rv-fee">−$0.00</span></div>
+          <div class="receipt-total">
+            <div><div class="lbl">Net to Campaign</div><div style="font-size:11px;color:var(--muted);margin-top:2px;">BarakAllāhu fīk</div></div>
+            <div class="amt" id="rv-net">$0.00</div>
+          </div>
+          <p style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:16px;">This receipt confirms your donation was received and will be administered with amānah (trustworthiness) according to Islamic principles. May Allāh accept your sadaqah and place barakah in your wealth.</p>
+          <p style="font-size:10px;color:rgba(138,132,120,.5);margin-top:10px;">BMPA · thebalancedmiddlepathacademy.com · Kuala Lumpur, Malaysia</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════ -->
+  <!-- TAB 6: REPORTS                    -->
+  <!-- ══════════════════════════════════ -->
+  <div class="tab-content" id="tab-reports">
+
+    <div class="sec-label" style="margin-top:32px;">Quarterly Transparency</div>
+    <h2 class="sec-title">Fund Transparency <em>Reports</em></h2>
+    <p class="sec-intro">Generate comprehensive, shareable PDF reports for quarterly donor transparency, zakāt distribution records, and reconciliation summaries — fulfilling the Shariah obligation of accountability to those who trust BMPA with their wealth.</p>
+
+    <div class="grid-3">
+
+      <div class="card">
+        <div style="font-size:32px;margin-bottom:14px;">📊</div>
+        <h3 style="font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-light);margin-bottom:8px;">Quarterly Donor Report</h3>
+        <p style="font-size:13px;line-height:1.7;color:var(--muted);margin-bottom:20px;">Complete summary of funds received, campaigns funded, and disbursements made. Published quarterly and shared with all active donors.</p>
+        <div class="form-group"><label class="fl">Report Period</label>
+          <select id="rpt-period">
+            <option>Q1 2026 (Jan–Mar)</option>
+            <option>Q2 2026 (Apr–Jun)</option>
+            <option>Q3 2026 (Jul–Sep)</option>
+            <option>Q4 2026 (Oct–Dec)</option>
+          </select>
+        </div>
+        <button class="btn btn-gold" onclick="generateQuarterlyPDF()">Generate Quarterly PDF</button>
+      </div>
+
+      <div class="card">
+        <div style="font-size:32px;margin-bottom:14px;">🌙</div>
+        <h3 style="font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-light);margin-bottom:8px;">Zakāt Distribution Report</h3>
+        <p style="font-size:13px;line-height:1.7;color:var(--muted);margin-bottom:20px;">Annual accounting of all zakāt funds received and distributed to the eight eligible categories (aṣnāf). Required for full Islamic financial accountability.</p>
+        <div class="form-group"><label class="fl">Hijri Year</label><input type="text" id="rpt-hijri" placeholder="e.g. 1447 AH"></div>
+        <button class="btn btn-gold" onclick="generateZakatPDF()">Generate Zakāt Report</button>
+      </div>
+
+      <div class="card">
+        <div style="font-size:32px;margin-bottom:14px;">🔍</div>
+        <h3 style="font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-light);margin-bottom:8px;">Monthly Reconciliation</h3>
+        <p style="font-size:13px;line-height:1.7;color:var(--muted);margin-bottom:20px;">Internal reconciliation comparing platform dashboards against the FundFlow ledger. Run on the 1st of every month before the next disbursement cycle.</p>
+        <div class="form-group"><label class="fl">Month</label><input type="month" id="rpt-month"></div>
+        <button class="btn btn-gold" onclick="generateReconPDF()">Generate Reconciliation</button>
+      </div>
+
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Transparency Statement -->
+    <div class="card" style="background:rgba(201,168,76,0.04);border-color:rgba(201,168,76,.2);padding:36px;">
+      <div class="sec-label" style="margin-top:0;">Public Statement</div>
+      <h3 class="sec-title" style="font-size:26px;">BMPA <em>Transparency Pledge</em></h3>
+      <p style="font-size:14px;line-height:1.85;color:var(--muted);max-width:720px;">
+        The Balanced Middle Path Academy, LLC pledges that every dollar entrusted to us by our community is treated as an amānah from Allāh. We commit to: recording every donation within 24 hours; issuing receipts within 48 hours; publishing quarterly transparency reports; maintaining zero tolerance for fund misallocation; and accounting for every fee, conversion, and expenditure. Our donor ledger is our public testimony to this commitment. 
+        <br><br>
+        <em style="font-family:'Cormorant Garamond',serif;font-size:17px;color:var(--gold-light);">"Verily, Allāh commands you to return trusts to their rightful owners..." — Sūrah al-Nisāʾ 4:58</em>
+      </p>
+
+      <div class="input-row" style="margin-top:28px;">
+        <div>
+          <div style="font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:6px;">Administrator</div>
+          <div style="font-size:14px;color:var(--cream);">Professor Zaid Adib Ansari</div>
+          <div style="font-size:12px;color:var(--muted);">Founder, BMPA · Principal Consultant, BMPS</div>
+        </div>
+        <div>
+          <div style="font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:6px;">Methodology</div>
+          <div style="font-size:14px;color:var(--cream);">Creed-to-Commerce · FundFlow Pro</div>
+          <div style="font-size:12px;color:var(--muted);">Kuala Lumpur, Malaysia · Est. 2024</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h3 id="modal-title">Confirm Action</h3>
+    <p id="modal-body">Are you sure?</p>
+    <div class="btn-row" id="modal-actions"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+let donations = JSON.parse(sessionStorage.getItem('bmpa_donations') || '[]');
+let campaigns = JSON.parse(sessionStorage.getItem('bmpa_campaigns') || JSON.stringify([
+  { id:1, name:'Halal AI Investing App', goal:2000, category:'Digital Products & Apps', end:'2026-06-30', desc:'Fund development of the Shariah-compliant AI investing guide and tools.' },
+  { id:2, name:'Islamic Education Content', goal:1500, category:'Islamic Education Content', end:'2026-12-31', desc:'Fund production of Islamic educational apps, guides, and ebooks for the global Muslim community.' },
+  { id:3, name:'General Sadaqah — BMPA Operations', goal:500, category:'Operational Expenses (Ḥalāl)', end:'2026-12-31', desc:'Covers hosting, software, and operational expenses for BMPA platform maintenance.' },
+]));
+
+let drCounter = parseInt(sessionStorage.getItem('bmpa_dr_counter') || '0');
+
+function save() {
+  sessionStorage.setItem('bmpa_donations', JSON.stringify(donations));
+  sessionStorage.setItem('bmpa_campaigns', JSON.stringify(campaigns));
+  sessionStorage.setItem('bmpa_dr_counter', drCounter);
+}
+
+// ═══════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'dashboard') refreshDashboard();
+  if (id === 'ledger') renderLedger();
+}
+
+// ═══════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// ═══════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════
+function showModal(title, body, actions) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').textContent = body;
+  const actDiv = document.getElementById('modal-actions');
+  actDiv.innerHTML = '';
+  actions.forEach(a => {
+    const b = document.createElement('button');
+    b.className = 'btn ' + a.cls;
+    b.textContent = a.label;
+    b.onclick = () => { a.fn(); closeModal(); };
+    actDiv.appendChild(b);
+  });
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+// ═══════════════════════════════════════
+// DR REFERENCE GENERATOR
+// ═══════════════════════════════════════
+function nextDR() {
+  drCounter++;
+  save();
+  return 'DR-' + new Date().getFullYear() + '-' + String(drCounter).padStart(4,'0');
+}
+
+// ═══════════════════════════════════════
+// PLATFORM FEES
+// ═══════════════════════════════════════
+const FEES = {
+  paypal: g => g * 0.029 + 0.30,
+  stripe: g => g * 0.029 + 0.30,
+  payhip: g => g * 0.05,
+  gumroad: g => g * 0.10,
+  bank: () => 0,
+  other: () => 0,
+};
+
+function autoFee() {
+  const platform = document.getElementById('d-platform').value;
+  const gross = parseFloat(document.getElementById('d-amount').value) || 0;
+  if (gross > 0 && FEES[platform]) {
+    document.getElementById('d-fee').value = FEES[platform](gross).toFixed(2);
+  }
+}
+
+// ═══════════════════════════════════════
+// FEE CALC TOOL
+// ═══════════════════════════════════════
+function calcFees() {
+  const amt = parseFloat(document.getElementById('fee-amount').value) || 0;
+  const platforms = [
+    { name:'PayPal', key:'paypal', icon:'🅿️' },
+    { name:'Stripe', key:'stripe', icon:'⚡' },
+    { name:'Payhip', key:'payhip', icon:'🛒' },
+    { name:'Gumroad', key:'gumroad', icon:'🔶' },
+    { name:'Bank Transfer', key:'bank', icon:'🏦' },
+  ];
+  const res = document.getElementById('fee-results');
+  res.innerHTML = platforms.map(p => {
+    const fee = FEES[p.key](amt);
+    const net = amt - fee;
+    const pct = amt > 0 ? ((net/amt)*100).toFixed(1) : 0;
+    return `<div style="background:var(--bg-card);border:1px solid var(--border-gold);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+      <span style="font-size:18px;">${p.icon}</span>
+      <span style="font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:600;letter-spacing:.06em;flex:1;color:var(--cream);">${p.name}</span>
+      <span style="font-size:13px;color:var(--red);">−$${fee.toFixed(2)}</span>
+      <span style="font-size:15px;font-family:'Cormorant Garamond',serif;color:var(--gold-light);">$${net.toFixed(2)}</span>
+      <span style="font-size:11px;color:var(--muted);">(${pct}% arrives)</span>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════
+// ADD DONATION
+// ═══════════════════════════════════════
+function addDonation() {
+  const name = document.getElementById('d-name').value.trim() || 'Anonymous';
+  const email = document.getElementById('d-email').value.trim();
+  const gross = parseFloat(document.getElementById('d-amount').value);
+  const platform = document.getElementById('d-platform').value;
+  const txnid = document.getElementById('d-txnid').value.trim();
+  const date = document.getElementById('d-date').value || new Date().toISOString().slice(0,10);
+  const campaign = document.getElementById('d-campaign').value;
+  const type = document.getElementById('d-type').value;
+  const fee = parseFloat(document.getElementById('d-fee').value) || FEES[platform](gross || 0);
+  const notes = document.getElementById('d-notes').value.trim();
+
+  if (!gross || gross <= 0) { toast('⚠ Please enter a valid donation amount'); return; }
+
+  const dr = nextDR();
+  const net = gross - fee;
+  const statusVal = type.includes('Zakāt') ? 'Zakāt' : 'Received';
+
+  donations.push({ dr, date, name, email, platform, txnid, gross, fee: fee.toFixed(2), net: net.toFixed(2), campaign, type, notes, status: statusVal });
+  save();
+  clearDonationForm();
+  renderLedger();
+  refreshDashboard();
+  toast(`✓ Donation ${dr} recorded — $${gross.toFixed(2)} from ${name}`);
+}
+
+function clearDonationForm() {
+  ['d-name','d-email','d-amount','d-txnid','d-fee','d-notes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('d-date').value = '';
+}
+
+// ═══════════════════════════════════════
+// RENDER LEDGER
+// ═══════════════════════════════════════
+function renderLedger() {
+  const search = (document.getElementById('ledger-search').value || '').toLowerCase();
+  const filter = document.getElementById('ledger-filter').value;
+  let rows = donations.filter(d => {
+    const matches = !search || d.name.toLowerCase().includes(search) || d.campaign.toLowerCase().includes(search) || d.dr.toLowerCase().includes(search);
+    const statusMatch = !filter || d.status === filter;
+    return matches && statusMatch;
+  });
+
+  const tbody = document.getElementById('ledger-body');
+  const empty = document.getElementById('ledger-empty');
+
+  if (rows.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  const statusBadge = s => {
+    const map = { Received:'badge-received', Allocated:'badge-allocated', Disbursed:'badge-disbursed', Pending:'badge-pending', 'Zakāt':'badge-zakat' };
+    return `<span class="status-badge ${map[s]||'badge-pending'}">${s}</span>`;
+  };
+
+  const platformLabel = { paypal:'PayPal', stripe:'Stripe', payhip:'Payhip', gumroad:'Gumroad', bank:'Bank', other:'Other' };
+
+  tbody.innerHTML = rows.map((d,i) => `
+    <tr>
+      <td style="font-family:'Barlow Condensed',sans-serif;color:var(--gold);letter-spacing:.06em;">${d.dr}</td>
+      <td>${d.date}</td>
+      <td><strong>${d.name}</strong>${d.email ? `<br><span style="font-size:11px;color:var(--muted);">${d.email}</span>` : ''}</td>
+      <td>${platformLabel[d.platform]||d.platform}</td>
+      <td style="font-size:11px;color:var(--muted);max-width:120px;word-break:break-all;">${d.txnid || '—'}</td>
+      <td>$${parseFloat(d.gross).toFixed(2)}</td>
+      <td style="color:var(--red);">−$${parseFloat(d.fee).toFixed(2)}</td>
+      <td style="color:#6DCC96;font-weight:500;">$${parseFloat(d.net).toFixed(2)}</td>
+      <td style="font-size:12px;">${d.campaign}</td>
+      <td style="font-size:11px;color:var(--muted);">${d.type.split('—')[0].trim()}</td>
+      <td>${statusBadge(d.status)}</td>
+      <td>
+        <select style="background:var(--bg-card);border:1px solid var(--border-gold);color:var(--muted);font-size:11px;padding:4px 6px;cursor:pointer;" onchange="updateStatus(${donations.indexOf(d)},this.value)">
+          <option ${d.status==='Received'?'selected':''}>Received</option>
+          <option ${d.status==='Allocated'?'selected':''}>Allocated</option>
+          <option ${d.status==='Disbursed'?'selected':''}>Disbursed</option>
+          <option ${d.status==='Pending'?'selected':''}>Pending</option>
+          <option ${d.status==='Zakāt'?'selected':''}>Zakāt</option>
+        </select>
+        <button class="btn btn-sm btn-outline" style="margin-top:4px;" onclick="prefillReceiptFromEntry(${donations.indexOf(d)})">🧾</button>
+        <button class="btn btn-sm btn-danger" style="margin-top:4px;" onclick="deleteDonation(${donations.indexOf(d)})">✕</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function updateStatus(idx, val) {
+  donations[idx].status = val;
+  save();
+  refreshDashboard();
+  toast('✓ Status updated to: ' + val);
+}
+
+function deleteDonation(idx) {
+  showModal('Delete Donation Record',
+    `Delete ${donations[idx].dr} — $${donations[idx].gross} from ${donations[idx].name}? This cannot be undone.`,
+    [
+      { label:'Delete', cls:'btn-danger', fn:() => { donations.splice(idx,1); save(); renderLedger(); refreshDashboard(); toast('Record deleted.'); }},
+      { label:'Cancel', cls:'btn-outline', fn:()=>{} }
+    ]
+  );
+}
+
+// ═══════════════════════════════════════
+// DASHBOARD REFRESH
+// ═══════════════════════════════════════
+function refreshDashboard() {
+  const total = donations.reduce((s,d) => s + parseFloat(d.gross), 0);
+  const allocated = donations.filter(d => ['Allocated','Disbursed'].includes(d.status)).reduce((s,d) => s + parseFloat(d.net), 0);
+  const disbursed = donations.filter(d => d.status === 'Disbursed').reduce((s,d) => s + parseFloat(d.net), 0);
+  const uniqueDonors = new Set(donations.filter(d => d.name !== 'Anonymous').map(d => d.name)).size;
+
+  document.getElementById('st-total').textContent = '$' + total.toFixed(2);
+  document.getElementById('st-allocated').textContent = '$' + allocated.toFixed(2);
+  document.getElementById('st-disbursed').textContent = '$' + disbursed.toFixed(2);
+  document.getElementById('st-donors').textContent = uniqueDonors;
+
+  // Campaign cards
+  const cc = document.getElementById('campaignCards');
+  cc.innerHTML = campaigns.map(c => {
+    const raised = donations.filter(d => d.campaign.includes(c.name.split(' ')[0])).reduce((s,d) => s + parseFloat(d.net || 0), 0);
+    const pct = Math.min(100, c.goal > 0 ? (raised/c.goal*100) : 0);
+    return `<div class="card">
+      <div style="font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:6px;">${c.category}</div>
+      <h4 style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:300;margin-bottom:4px;">${c.name}</h4>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">${c.desc}</p>
+      <div class="progress-wrap">
+        <div class="progress-label-row"><span>$${raised.toFixed(2)} raised</span><span>Goal: $${c.goal.toLocaleString()}</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:11px;color:var(--teal-light);margin-top:4px;">${pct.toFixed(1)}% funded</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Allocation breakdown
+  const cats = {};
+  donations.forEach(d => {
+    const c = d.campaign;
+    if (!cats[c]) cats[c] = 0;
+    cats[c] += parseFloat(d.net || 0);
+  });
+  const allTotal = Object.values(cats).reduce((s,v)=>s+v,0) || 1;
+  const ac = document.getElementById('allocationCards');
+  if (Object.keys(cats).length === 0) {
+    ac.innerHTML = '<p style="color:var(--muted);font-size:13px;grid-column:1/-1;">No allocations yet — add donations in the Donor Ledger tab.</p>';
+  } else {
+    ac.innerHTML = Object.entries(cats).map(([name, amt]) => {
+      const pct = (amt/allTotal*100).toFixed(1);
+      return `<div class="stat-tile">
+        <div class="val" style="font-size:28px;">$${amt.toFixed(2)}</div>
+        <div class="lbl" style="font-size:10px;">${name}</div>
+        <div class="progress-wrap" style="margin-top:10px;">
+          <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <div style="font-family:'Barlow Condensed',sans-serif;font-size:10px;color:var(--teal-light);margin-top:3px;">${pct}% of total</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+}
+
+// ═══════════════════════════════════════
+// ADD CAMPAIGN
+// ═══════════════════════════════════════
+function addCampaign() {
+  const name = document.getElementById('camp-name').value.trim();
+  const goal = parseFloat(document.getElementById('camp-goal').value);
+  const cat = document.getElementById('camp-cat').value;
+  const end = document.getElementById('camp-end').value;
+  const desc = document.getElementById('camp-desc').value.trim();
+  if (!name || !goal) { toast('⚠ Campaign name and goal are required'); return; }
+  campaigns.push({ id: Date.now(), name, goal, category:cat, end, desc });
+  save();
+  // also update dropdowns
+  ['d-campaign'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (sel) {
+      const opt = document.createElement('option');
+      opt.textContent = name;
+      sel.appendChild(opt);
+    }
+  });
+  refreshDashboard();
+  toast(`✓ Campaign "${name}" added`);
+  ['camp-name','camp-goal','camp-end','camp-desc'].forEach(id => document.getElementById(id).value = '');
+}
+
+// ═══════════════════════════════════════
+// RECEIPT PREVIEW
+// ═══════════════════════════════════════
+function updateReceipt() {
+  const get = id => document.getElementById(id).value;
+  const gross = parseFloat(get('r-gross')) || 0;
+  const fee = parseFloat(get('r-fee')) || 0;
+  const net = gross - fee;
+  document.getElementById('rv-ref').textContent = get('r-ref') || '—';
+  document.getElementById('rv-donor').textContent = get('r-donor') || '—';
+  document.getElementById('rv-date').textContent = get('r-date') || '—';
+  document.getElementById('rv-campaign').textContent = get('r-campaign') || '—';
+  document.getElementById('rv-type').textContent = get('r-type').split('—')[0].trim();
+  document.getElementById('rv-txn').textContent = get('r-txn') || '—';
+  document.getElementById('rv-gross').textContent = '$' + gross.toFixed(2);
+  document.getElementById('rv-fee').textContent = '−$' + fee.toFixed(2);
+  document.getElementById('rv-net').textContent = '$' + net.toFixed(2);
+}
+
+function prefillReceiptFromLatest() {
+  if (!donations.length) { toast('No donations recorded yet'); return; }
+  const d = donations[donations.length - 1];
+  document.getElementById('r-ref').value = d.dr;
+  document.getElementById('r-donor').value = d.name;
+  document.getElementById('r-email').value = d.email || '';
+  document.getElementById('r-date').value = d.date;
+  document.getElementById('r-gross').value = d.gross;
+  document.getElementById('r-fee').value = d.fee;
+  document.getElementById('r-campaign').value = d.campaign;
+  document.getElementById('r-type').value = d.type;
+  document.getElementById('r-txn').value = d.txnid || '';
+  updateReceipt();
+  toast('✓ Receipt prefilled from latest entry');
+}
+
+function prefillReceiptFromEntry(idx) {
+  const d = donations[idx];
+  document.getElementById('r-ref').value = d.dr;
+  document.getElementById('r-donor').value = d.name;
+  document.getElementById('r-email').value = d.email || '';
+  document.getElementById('r-date').value = d.date;
+  document.getElementById('r-gross').value = d.gross;
+  document.getElementById('r-fee').value = d.fee;
+  document.getElementById('r-campaign').value = d.campaign;
+  document.getElementById('r-type').value = d.type;
+  document.getElementById('r-txn').value = d.txnid || '';
+  updateReceipt();
+  switchTab('receipt', document.querySelectorAll('.tab-nav button')[4]);
+  toast('✓ Receipt prefilled — review and download');
+}
+
+// ═══════════════════════════════════════
+// PDF RECEIPT DOWNLOAD
+// ═══════════════════════════════════════
+function downloadReceipt() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:'mm', format:'a5' });
+  const W = 148, H = 210;
+  const m = 16;
+  const U = W - m*2;
+
+  const C = {
+    ink:[15,26,18], forest:[26,48,37], gold:[201,168,76], goldL:[232,201,106],
+    cream:[249,244,232], teal:[42,122,111], muted:[107,96,80], red:[192,64,64],
+  };
+  const sF = c => doc.setFillColor(...c);
+  const sT = c => doc.setTextColor(...c);
+  const sD = c => doc.setDrawColor(...c);
+
+  const get = id => document.getElementById(id).value;
+  const gross = parseFloat(get('r-gross')) || 0;
+  const fee = parseFloat(get('r-fee')) || 0;
+  const net = (gross - fee).toFixed(2);
+
+  // BG
+  sF(C.ink); doc.rect(0,0,W,H,'F');
+  sF(C.gold); doc.rect(0,0,W,2,'F');
+  sF(C.forest); doc.rect(0,2,5,H-4,'F');
+  sF(C.gold); doc.rect(0,2,1.2,H-4,'F');
+
+  // Bismillah
+  sT(C.gold); doc.setFontSize(10); doc.setFont('helvetica','italic');
+  doc.text('Bismillahi Al-Rahmani Al-Raheem', W/2, 14, {align:'center'});
+
+  // Title
+  sT(C.goldL); doc.setFontSize(18); doc.setFont('helvetica','bold');
+  doc.text('DONATION RECEIPT', W/2, 25, {align:'center'});
+  sT(C.teal); doc.setFontSize(8); doc.setFont('helvetica','normal');
+  doc.text('The Balanced Middle Path Academy, LLC', W/2, 31, {align:'center'});
+
+  sD(C.gold); doc.setLineWidth(0.3); doc.line(m, 35, W-m, 35);
+
+  let y = 42;
+  const row = (label, val) => {
+    sT(C.muted); doc.setFontSize(8); doc.setFont('helvetica','normal');
+    doc.text(label, m, y);
+    sT(C.cream); doc.setFont('helvetica','bold');
+    doc.text(val || '—', W-m, y, {align:'right'});
+    sD([30,50,35]); doc.setLineWidth(0.15);
+    doc.line(m, y+2, W-m, y+2);
+    y += 9;
+  };
+
+  row('Donation Reference', get('r-ref'));
+  row('Donor', get('r-donor'));
+  row('Date', get('r-date'));
+  row('Campaign / Purpose', get('r-campaign'));
+  row('Donation Type', get('r-type').split('—')[0].trim());
+  row('Platform Transaction ID', get('r-txn') || '—');
+  row('Gross Amount', '$' + gross.toFixed(2));
+  row('Platform Fee Deducted', '−$' + fee.toFixed(2));
+
+  // Total box
+  y += 4;
+  sF(C.forest); doc.rect(m, y, U, 16, 'F');
+  sD(C.gold); doc.setLineWidth(0.4); doc.rect(m, y, U, 16, 'S');
+  sT(C.gold); doc.setFontSize(8); doc.setFont('helvetica','bold');
+  doc.text('NET AMOUNT TO CAMPAIGN', m+4, y+6);
+  sT(C.goldL); doc.setFontSize(18); doc.setFont('helvetica','bold');
+  doc.text('$' + net, W-m-4, y+12, {align:'right'});
+  y += 22;
+
+  sT(C.muted); doc.setFontSize(8); doc.setFont('helvetica','italic');
+  const msg = 'This receipt confirms your donation was received and will be administered with amanah (trustworthiness) according to Islamic principles. May Allah accept your sadaqah and place barakah in your wealth.';
+  const mlines = doc.splitTextToSize(msg, U);
+  mlines.forEach(l => { doc.text(l, m, y); y += 5; });
+
+  y += 4;
+  sD(C.gold); doc.setLineWidth(0.2); doc.line(m, y, W-m, y); y += 6;
+  sT([60,55,48]); doc.setFontSize(7); doc.setFont('helvetica','normal');
+  doc.text('thebalancedmiddlepathacademy.com  ·  Kuala Lumpur, Malaysia', W/2, y, {align:'center'});
+  y += 4;
+  doc.text('Creed-to-Commerce Methodology  ·  FundFlow Pro v1.0  ·  © 2026 BMPA, LLC', W/2, y, {align:'center'});
+  sF(C.gold); doc.rect(0, H-2, W, 2, 'F');
+
+  const fname = `BMPA-Receipt-${get('r-ref') || 'donation'}-${get('r-date') || new Date().toISOString().slice(0,10)}.pdf`;
+  doc.save(fname);
+  toast('✅ Receipt PDF downloaded: ' + fname);
+}
+
+// ═══════════════════════════════════════
+// CSV EXPORT
+// ═══════════════════════════════════════
+function exportLedgerCSV() {
+  if (!donations.length) { toast('No records to export'); return; }
+  const headers = ['DR Ref','Date','Donor','Email','Platform','Transaction ID','Gross ($)','Fee ($)','Net ($)','Campaign','Type','Status','Notes'];
+  const rows = donations.map(d => [d.dr,d.date,d.name,d.email||'',d.platform,d.txnid||'',d.gross,d.fee,d.net,d.campaign,d.type,d.status,d.notes||''].map(v => `"${v}"`).join(','));
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], { type:'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `BMPA-FundFlow-Ledger-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  toast('✅ CSV exported');
+}
+
+// ═══════════════════════════════════════
+// REPORT PDFs (Quarterly / Zakat / Recon)
+// ═══════════════════════════════════════
+function makeSummaryPDF(title, subtitle, sections) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:'mm', format:'a4' });
+  const W = 210, H = 297, m = 18, U = W - m*2;
+  const C = {
+    ink:[15,26,18], forest:[26,48,37], gold:[201,168,76], goldL:[232,201,106],
+    cream:[249,244,232], teal:[42,122,111], muted:[107,96,80],
+  };
+  const sF = c => doc.setFillColor(...c);
+  const sT = c => doc.setTextColor(...c);
+  const sD = c => doc.setDrawColor(...c);
+
+  let y = 0;
+  function np() {
+    doc.addPage();
+    sF(C.forest); doc.rect(0,0,W,8,'F');
+    sT(C.gold); doc.setFontSize(7); doc.setFont('helvetica','bold');
+    doc.text('BMPA · FUNDFLOW PRO · ' + title.toUpperCase(), m, 5.5);
+    sT(C.muted); doc.setFont('helvetica','normal');
+    doc.text('Page ' + doc.internal.getNumberOfPages(), W-m, 5.5, {align:'right'});
+    y = 18;
+  }
+  function chk(n) { if (y + n > H-14) np(); }
+
+  // Cover
+  sF(C.ink); doc.rect(0,0,W,H,'F');
+  sF(C.gold); doc.rect(0,0,W,2,'F');
+  sF(C.forest); doc.rect(0,2,7,H-4,'F');
+  sF(C.gold); doc.rect(0,2,1.5,H-4,'F');
+  sT(C.gold); doc.setFontSize(11); doc.setFont('helvetica','italic');
+  doc.text('Bismillahi Al-Rahmani Al-Raheem', W/2, 40, {align:'center'});
+  sT(C.cream); doc.setFontSize(26); doc.setFont('helvetica','bold');
+  doc.text(title, W/2, 70, {align:'center'});
+  sT(C.goldL); doc.setFontSize(16); doc.setFont('helvetica','normal');
+  doc.text(subtitle, W/2, 82, {align:'center'});
+  sD(C.gold); doc.setLineWidth(0.4); doc.line(40, 88, W-40, 88);
+  sT(C.muted); doc.setFontSize(10); doc.setFont('helvetica','italic');
+  doc.text('The Balanced Middle Path Academy, LLC', W/2, 96, {align:'center'});
+  doc.text('Creed-to-Commerce Methodology  ·  FundFlow Pro v1.0', W/2, 104, {align:'center'});
+  sT(C.muted); doc.setFontSize(9);
+  doc.text('Generated: ' + new Date().toLocaleDateString('en-GB',{year:'numeric',month:'long',day:'numeric'}), W/2, 115, {align:'center'});
+
+  // Summary stats
+  const total = donations.reduce((s,d)=>s+parseFloat(d.gross),0);
+  const net = donations.reduce((s,d)=>s+parseFloat(d.net||0),0);
+  const fees = donations.reduce((s,d)=>s+parseFloat(d.fee||0),0);
+  const disbursed = donations.filter(d=>d.status==='Disbursed').reduce((s,d)=>s+parseFloat(d.net||0),0);
+
+  const stats = [['Total Received','$'+total.toFixed(2)],['Net to Campaigns','$'+net.toFixed(2)],['Platform Fees','$'+fees.toFixed(2)],['Disbursed','$'+disbursed.toFixed(2)],['Total Donations',donations.length],['Donors',new Set(donations.filter(d=>d.name!=='Anonymous').map(d=>d.name)).size]];
+  let sx = m + 10, sy = 148;
+  sF(C.forest); doc.rect(m, sy-6, U, 46, 'F');
+  sD(C.gold); doc.setLineWidth(0.3); doc.rect(m, sy-6, U, 46, 'S');
+  stats.forEach((s,i) => {
+    const cx = sx + (i%3) * (U/3);
+    const cy = sy + (Math.floor(i/3)*20);
+    sT(C.goldL); doc.setFontSize(14); doc.setFont('helvetica','bold');
+    doc.text(String(s[1]), cx, cy, {align:'center'});
+    sT(C.muted); doc.setFontSize(8); doc.setFont('helvetica','normal');
+    doc.text(s[0], cx, cy+6, {align:'center'});
+  });
+  sF(C.gold); doc.rect(0,H-2,W,2,'F');
+
+  // Content pages
+  np();
+  sections.forEach(sec => {
+    chk(14);
+    sF(C.forest); doc.rect(m,y,U,8,'F');
+    sT(C.gold); doc.setFontSize(9); doc.setFont('helvetica','bold');
+    doc.text(sec.title.toUpperCase(), m+4, y+5.5);
+    y += 12;
+    if (sec.body) {
+      sT(C.cream); doc.setFontSize(9); doc.setFont('helvetica','normal');
+      const ls = doc.splitTextToSize(sec.body, U);
+      ls.forEach(l => { chk(5); doc.text(l,m,y); y+=5; });
+      y+=3;
+    }
+    if (sec.rows) {
+      sF(C.forest); doc.rect(m,y,U,7,'F');
+      sT(C.gold); doc.setFontSize(8); doc.setFont('helvetica','bold');
+      sec.headers.forEach((h,i) => doc.text(h, m+4+i*40, y+5));
+      y += 9;
+      sec.rows.forEach((row,ri) => {
+        chk(7);
+        if (ri%2===0) { sF([18,34,26]); doc.rect(m,y-1.5,U,7,'F'); }
+        sT(C.cream); doc.setFontSize(8); doc.setFont('helvetica','normal');
+        row.forEach((cell,i) => doc.text(String(cell).substring(0,22), m+4+i*40, y+4));
+        y += 7;
+      });
+      y += 4;
+    }
+  });
+
+  const fname = `BMPA-${title.replace(/\s/g,'-')}-${new Date().toISOString().slice(0,10)}.pdf`;
+  doc.save(fname);
+  toast('✅ PDF downloaded: ' + fname);
+}
+
+function generateReportPDF() {
+  const campSummary = campaigns.map(c => {
+    const raised = donations.filter(d=>d.campaign.includes(c.name.split(' ')[0])).reduce((s,d)=>s+parseFloat(d.net||0),0);
+    return [c.name, '$'+raised.toFixed(2), '$'+c.goal.toLocaleString(), (c.goal>0?(raised/c.goal*100).toFixed(1)+'%':'—')];
+  });
+  makeSummaryPDF('Fund Access Report','Donor Ledger Summary',[
+    { title:'Campaign Allocation Summary', headers:['Campaign','Raised','Goal','% Funded'], rows: campSummary },
+    { title:'Full Donation Ledger', headers:['DR Ref','Donor','Amount','Status'], rows: donations.map(d=>[d.dr,d.name.substring(0,18),'$'+d.gross,d.status]) },
+    { title:'BMPA Transparency Pledge', body:"The Balanced Middle Path Academy, LLC pledges that every dollar entrusted to us by our community is treated as an amanah from Allah. All funds are recorded within 24 hours, receipts issued within 48 hours, and quarterly transparency reports published and shared with all active donors." }
+  ]);
+}
+
+function generateQuarterlyPDF() {
+  const period = document.getElementById('rpt-period').value;
+  makeSummaryPDF('Quarterly Donor Report', period, [
+    { title:'Period Summary', body:'This report covers all donations received, allocated, and disbursed during ' + period + ' under the BMPA FundFlow Pro system.' },
+    { title:'Donations This Period', headers:['DR Ref','Donor','Net ($)','Campaign'], rows: donations.map(d=>[d.dr,d.name.substring(0,16),'$'+d.net,d.campaign.substring(0,22)]) },
+    { title:'Disbursement Summary', headers:['Campaign','Disbursed','Status'], rows: campaigns.map(c=>{ const dis=donations.filter(d=>d.status==='Disbursed'&&d.campaign.includes(c.name.split(' ')[0])).reduce((s,d)=>s+parseFloat(d.net||0),0); return [c.name.substring(0,28),'$'+dis.toFixed(2), dis>0?'Active':'Pending']; }) },
+    { title:'BMPA Amānah Statement', body:"This quarterly report is published in fulfillment of the Islamic obligation of transparency (shafafiyyah) and accountability (muhasabah) to all who have entrusted their sadaqah and donations to BMPA. May Allah accept from all our donors and place barakah in their wealth and families." }
+  ]);
+}
+
+function generateZakatPDF() {
+  const hijri = document.getElementById('rpt-hijri').value || '1447 AH';
+  const zakatDonations = donations.filter(d => d.type.includes('Zakāt'));
+  makeSummaryPDF('Zakāt Distribution Report', 'Annual Account — ' + hijri, [
+    { title:'Zakāt Received This Year', headers:['DR Ref','Donor','Amount','Status'], rows: zakatDonations.map(d=>[d.dr,d.name.substring(0,18),'$'+d.gross,d.status]) },
+    { title:'The Eight Eligible Categories (Asnāf)', body:"1. Al-Fuqarāʾ (The Poor) — those with insufficient income. 2. Al-Masākīn (The Destitute) — those in extreme need. 3. Al-ʿĀmilīna ʿalayhā (Zakāt Administrators). 4. Al-Muʾallafati Qulūbuhum (New Muslims and Hearts to Be Reconciled). 5. Fī al-Riqāb (Freeing Captives/Slaves). 6. Al-Ghārimūn (Those in Debt). 7. Fī Sabīlillāh (In the Way of Allah). 8. Ibn al-Sabīl (Stranded Travelers)." },
+    { title:'Distribution Accountability', body:"All zakāt funds collected through BMPA are maintained in a segregated ledger and distributed only to eligible categories (asnaf) as defined by classical Islamic jurisprudence. No zakāt funds are used for operational expenses. Distribution is documented with recipient acknowledgments." }
+  ]);
+}
+
+function generateReconPDF() {
+  const month = document.getElementById('rpt-month').value || new Date().toISOString().slice(0,7);
+  makeSummaryPDF('Monthly Reconciliation', month, [
+    { title:'Reconciliation Instructions', body:"Step 1: Log into each platform dashboard (PayPal, Stripe, Payhip, Gumroad). Step 2: Download transaction reports for the period. Step 3: Compare each transaction against the FundFlow ledger entries. Step 4: Identify and investigate any discrepancies. Step 5: Update any missing entries. Step 6: Sign and date the reconciliation record." },
+    { title:'Platform Totals (FundFlow Records)', headers:['Platform','Count','Gross ($)','Net ($)'], rows: ['paypal','stripe','payhip','gumroad','bank','other'].map(p=>{ const rows=donations.filter(d=>d.platform===p); const g=rows.reduce((s,d)=>s+parseFloat(d.gross||0),0); const n=rows.reduce((s,d)=>s+parseFloat(d.net||0),0); return [p.charAt(0).toUpperCase()+p.slice(1), rows.length, '$'+g.toFixed(2), '$'+n.toFixed(2)]; }).filter(r=>r[1]>0) },
+    { title:'Reconciliation Certification', body:"I certify that the above records accurately reflect all donations received through BMPA payment channels for the stated period. Any discrepancies have been investigated and resolved. Administrator: Professor Zaid Adib Ansari, BMPA. Date: " + new Date().toLocaleDateString() }
+  ]);
+}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  // Set today's date in date fields
+  const today = new Date().toISOString().slice(0,10);
+  document.getElementById('d-date').value = today;
+  document.getElementById('r-date').value = today;
+  document.getElementById('camp-end').value = '2026-12-31';
+
+  calcFees();
+  refreshDashboard();
+  renderLedger();
+  updateReceipt();
+});
+</script>
+</body>
+</html>
